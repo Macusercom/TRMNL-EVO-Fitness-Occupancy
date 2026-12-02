@@ -233,7 +233,9 @@
       {% assign unit = t_unit | strip %}
       {% assign range = iv.name | replace: "-", "⁠–⁠" %}
       {% assign hour = iv.name | slice: 0, 2 %}
-      <div class="text--center">
+      {% comment %} Small gap between chart box and labels: the "now" pill has a filled background up to its
+        top edge and would otherwise touch the box. All labels get it so they stay on one line. {% endcomment %}
+      <div class="text--center mt--1">
         {% if is_now and compact %}
           {% comment %} OG portrait columns are too narrow for the word: the inverted hour marks the slot there {% endcomment %}
           <div class="portrait:hidden lg:portrait:block"><span class="label label--inverted">{{ t_now_short }}</span></div>
