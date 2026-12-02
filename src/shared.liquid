@@ -171,7 +171,7 @@
   {% assign p = iv.percentageUsed | round %}
   {% if iv.status != "current" and p > scale %}{% assign scale = p %}{% endif %}
 {% endfor %}
-{% if scale > 100 %}<div class="w--full text--right"><span class="label label--small">{{ scale }}%</span></div>{% endif %}
+{% if scale > 100 %}<div class="w--full text--right"><span class="label label--small lg:label--base">{{ scale }}%</span></div>{% endif %}
 <div class="grid grid--cols-6 gap--xsmall w--full">
   {% for iv in intervals %}
     {% assign bar = iv.percentageUsed | times: track | divided_by: scale | round %}
@@ -226,17 +226,30 @@
         <div class="{{ rest_cls }}"></div>
         <div class="w--full {{ bar_cls }} {{ shade }}"></div>
       </div>
+      {% comment %} Labels: on the OG time and unit sit on two lines ("06–10" above "Uhr"), on the X on one line,
+        so neighbouring labels never wrap differently. The word joiners keep "06–10" from breaking at the dash.
+        compact shows the start hour only ("06 Uhr", on one line except on OG portrait); compact_p does that in portrait (OG and X),
+        for charts whose columns are too narrow there for the full time range. {% endcomment %}
+      {% assign unit = t_unit | strip %}
+      {% assign range = iv.name | replace: "-", "⁠–⁠" %}
+      {% assign hour = iv.name | slice: 0, 2 %}
       <div class="text--center">
         {% if is_now and compact %}
           {% comment %} OG portrait columns are too narrow for the word: the inverted hour marks the slot there {% endcomment %}
-          <div class="portrait:hidden lg:portrait:block"><span class="label label--small label--inverted">{{ t_now_short }}</span></div>
-          <div class="hidden portrait:block lg:portrait:hidden"><span class="label label--small label--inverted">{{ iv.name | slice: 0, 2 }}</span></div>
+          <div class="portrait:hidden lg:portrait:block"><span class="label label--inverted">{{ t_now_short }}</span></div>
+          <div class="hidden portrait:block lg:portrait:hidden"><span class="label label--inverted">{{ hour }}</span></div>
+        {% elsif is_now and compact_p %}
+          <div class="portrait:hidden lg:portrait:block"><span class="label label--inverted">{{ t_now_short }}</span></div>
+          <div class="hidden portrait:block lg:portrait:hidden"><span class="label label--inverted">{{ hour }}</span></div>
         {% elsif is_now %}
-          <span class="label label--small label--inverted">{{ t_now_short }}</span>
+          <span class="label label--inverted">{{ t_now_short }}</span>
         {% elsif compact %}
-          <span class="label label--small">{{ iv.name | slice: 0, 2 }}{{ t_unit }}</span>
+          <div class="flex flex--row flex--center-x gap--xsmall portrait:flex--col portrait:gap--none lg:portrait:flex--row lg:portrait:gap--xsmall"><span class="label">{{ hour }}</span><span class="label">{{ unit }}</span></div>
+        {% elsif compact_p %}
+          <div class="flex flex--col gap--none lg:flex--row lg:flex--center-x lg:gap--xsmall portrait:hidden"><span class="label">{{ range }}</span><span class="label">{{ unit }}</span></div>
+          <div class="hidden portrait:flex flex--col gap--none portrait:gap--none lg:portrait:flex--row lg:portrait:flex--center-x lg:portrait:gap--xsmall"><span class="label">{{ hour }}</span><span class="label">{{ unit }}</span></div>
         {% else %}
-          <span class="label label--small">{{ iv.name | replace: "-", "–" }}{{ t_unit }}</span>
+          <div class="flex flex--col gap--none lg:flex--row lg:flex--center-x lg:gap--xsmall"><span class="label">{{ range }}</span><span class="label">{{ unit }}</span></div>
         {% endif %}
       </div>
     </div>
@@ -246,8 +259,8 @@
 
 {% template evo_legend %}
 <div class="flex flex--row flex--center-y gap--small">
-  <div class="w--[12px] h--[12px] bg--black"></div><span class="label label--small">{{ t_actual }}</span>
-  <div class="w--[12px] h--[12px] bg--gray-45"></div><span class="label label--small">{{ t_forecast }}</span>
+  <div class="w--[12px] h--[12px] lg:w--[16px] lg:h--[16px] bg--black"></div><span class="label label--small lg:label--base">{{ t_actual }}</span>
+  <div class="w--[12px] h--[12px] lg:w--[16px] lg:h--[16px] bg--gray-45"></div><span class="label label--small lg:label--base">{{ t_forecast }}</span>
 </div>
 {% endtemplate %}
 

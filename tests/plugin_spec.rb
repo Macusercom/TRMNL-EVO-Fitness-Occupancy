@@ -54,7 +54,8 @@ RSpec.describe 'EVO Fitness Occupancy' do
     # 15:00, when EVO marked 12-15 as running. The marker must follow the clock, not the old status.
     it 'marks the slot running at drawing time when the data is older' do
       screen = trmnl.render(view: 'half_horizontal', mocks:, custom_fields:, now: '2026-11-13T16:21:00+01:00')
-      expect(screen).to have_text('jetzt').and(have_text('12–15 Uhr')).and(have_no_text('15–17 Uhr'))
+      # Chart labels join the dash with word joiners (U+2060) so "12–15" never breaks.
+      expect(screen).to have_text('jetzt').and(have_text("12\u2060–\u206015")).and(have_no_text("15\u2060–\u206017"))
     end
 
     it 'shows the time slots with "Uhr" in German and "h" in English and French' do
