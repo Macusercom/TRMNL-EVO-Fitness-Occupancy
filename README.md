@@ -7,6 +7,10 @@ A TRMNL plug-in that shows how busy your EVO Fitness gym is right now. It displa
 
 Unofficial plug-in, not affiliated with EVO Fitness.
 
+<a href="https://trmnl.com/recipes/538821">
+  <img src="/images/trmnl-badge-show-it-on-dark.svg" alt="TRMNL" width="120">
+</a>
+
 ## Settings
 
 | Field | Purpose |
