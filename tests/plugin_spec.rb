@@ -95,6 +95,42 @@ RSpec.describe 'EVO Fitness Occupancy' do
     end
   end
 
+  # EVO's forecast is the average of the last two same weekdays. After the broken data of 5-7 Dec 2026
+  # (negative values at a few gyms) EVO answers 0 for such slots, meaning "no forecast" (as on 12 Dec 2026
+  # for Bruno-Marek-Allee). Those slots show an empty box with "?" and never count as quietest or busiest.
+  describe 'a gym without forecast for some slots' do
+    def zero_future(intervals, keep = {})
+      intervals.map do |iv|
+        next iv unless iv['status'] == 'future'
+
+        iv.merge('percentageUsed' => keep.fetch(iv['name'], 0), 'onsiteMinutes' => '0')
+      end
+    end
+
+    let(:mocks) do
+      today = fixture('at_timeline_today')
+      tomorrow = fixture('at_timeline_tomorrow')
+      evo_mocks('at').merge(
+        %r{/api/v1/locations/[^/]*/timeline\z} => { json: today.merge('intervals' => zero_future(today['intervals'])) },
+        %r{/api/v1/locations/[^/]*/timeline\?date=} => {
+          json: tomorrow.merge('intervals' => zero_future(tomorrow['intervals'], '12-15' => 21.7, '20-24' => 13.5))
+        }
+      )
+    end
+
+    it 'shows "?" for the missing slots and picks the quietest slot from real forecasts only' do
+      screen = trmnl.render(mocks:, custom_fields:, now:)
+      expect(screen).to have_css('.outline .label', exact_text: '?', count: 7)
+      expect(screen).to have_text('Morgen 20–24 Uhr')
+    end
+
+    views.product(screens).each do |view, screen|
+      it "fits the #{view} view on #{TRMNLP::Testing.screen_name(screen)}" do
+        expect(trmnl.render(view:, **screen, mocks:, custom_fields:, now:)).to have_no_overflow
+      end
+    end
+  end
+
   describe 'no gym selected' do
     let(:custom_fields) { super().merge('gym_at' => '') }
     # The real API answers 404 for a missing gym id.

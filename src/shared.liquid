@@ -138,7 +138,7 @@
     {% endif %}
     {% assign running = false %}
     {% if iv.begin <= clock_h and clock_h < iv.end %}{% assign running = true %}{% endif %}
-    {% if iv.status != "current" and running == false and p > peak_pct %}
+    {% if iv.status != "current" and running == false and p > 0 and p > peak_pct %}
       {% assign peak_pct = p %}{% assign peak_name = iv.name %}
     {% endif %}
   {% endfor %}
@@ -174,9 +174,15 @@
 {% if scale > 100 %}<div class="w--full text--right"><span class="label label--small lg:label--base">{{ scale }}%</span></div>{% endif %}
 <div class="grid grid--cols-6 gap--xsmall w--full">
   {% for iv in intervals %}
+    {% comment %} A forecast of 0 (or less) means EVO has no usable data for the slot, e.g. after the broken
+      days of 5-7 Dec 2026. EVO's own page draws 50 % then; here the box stays empty with a "?". {% endcomment %}
+    {% assign unknown = false %}
+    {% if iv.status == "future" and iv.percentageUsed <= 0 %}{% assign unknown = true %}{% endif %}
+    {% assign min_bar = 1 %}
+    {% if unknown %}{% assign min_bar = 0 %}{% endif %}
     {% assign bar = iv.percentageUsed | times: track | divided_by: scale | round %}
     {% if bar > track %}{% assign bar = track %}{% endif %}
-    {% if bar < 1 %}{% assign bar = 1 %}{% endif %}
+    {% if bar < min_bar %}{% assign bar = min_bar %}{% endif %}
     {% assign rest = track | minus: bar %}
     {% comment %} Optional other sizes: track_p for small portrait screens (OG portrait),
       track_lg for large landscape screens and track_lp for large portrait screens (TRMNL X).
@@ -186,7 +192,7 @@
     {% if track_p %}
       {% assign bar_p = iv.percentageUsed | times: track_p | divided_by: scale | round %}
       {% if bar_p > track_p %}{% assign bar_p = track_p %}{% endif %}
-      {% if bar_p < 1 %}{% assign bar_p = 1 %}{% endif %}
+      {% if bar_p < min_bar %}{% assign bar_p = min_bar %}{% endif %}
       {% assign rest_p = track_p | minus: bar_p %}
       {% assign rest_cls = rest_cls | append: " portrait:h--[" | append: rest_p | append: "cqh]" %}
       {% assign bar_cls = bar_cls | append: " portrait:h--[" | append: bar_p | append: "cqh]" %}
@@ -194,7 +200,7 @@
     {% if track_lg %}
       {% assign bar_lg = iv.percentageUsed | times: track_lg | divided_by: scale | round %}
       {% if bar_lg > track_lg %}{% assign bar_lg = track_lg %}{% endif %}
-      {% if bar_lg < 1 %}{% assign bar_lg = 1 %}{% endif %}
+      {% if bar_lg < min_bar %}{% assign bar_lg = min_bar %}{% endif %}
       {% assign rest_lg = track_lg | minus: bar_lg %}
       {% assign rest_cls = rest_cls | append: " lg:h--[" | append: rest_lg | append: "cqh]" %}
       {% assign bar_cls = bar_cls | append: " lg:h--[" | append: bar_lg | append: "cqh]" %}
@@ -202,7 +208,7 @@
     {% if track_lp %}
       {% assign bar_lp = iv.percentageUsed | times: track_lp | divided_by: scale | round %}
       {% if bar_lp > track_lp %}{% assign bar_lp = track_lp %}{% endif %}
-      {% if bar_lp < 1 %}{% assign bar_lp = 1 %}{% endif %}
+      {% if bar_lp < min_bar %}{% assign bar_lp = min_bar %}{% endif %}
       {% assign rest_lp = track_lp | minus: bar_lp %}
       {% assign rest_cls = rest_cls | append: " lg:portrait:h--[" | append: rest_lp | append: "cqh]" %}
       {% assign bar_cls = bar_cls | append: " lg:portrait:h--[" | append: bar_lp | append: "cqh]" %}
@@ -223,8 +229,12 @@
     {% if iv.status == "current" %}{% assign shade = "bg--gray-25" %}{% endif %}
     <div>
       <div class="outline">
-        <div class="{{ rest_cls }}"></div>
-        <div class="w--full {{ bar_cls }} {{ shade }}"></div>
+        {% if unknown %}
+          <div class="flex flex--col flex--center {{ rest_cls }}"><span class="label label--small lg:label--base">?</span></div>
+        {% else %}
+          <div class="{{ rest_cls }}"></div>
+          <div class="w--full {{ bar_cls }} {{ shade }}"></div>
+        {% endif %}
       </div>
       {% comment %} Labels: on the OG time and unit sit on two lines ("06–10" above "Uhr"), on the X on one line,
         so neighbouring labels never wrap differently. The word joiners keep "06–10" from breaking at the dash.
